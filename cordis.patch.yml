@@ -2,4 +2,4 @@
 # healed node_modules mirror. The `dsh.client` manifest loads the Web half.
 - insert:
     - id: dsh-local-share
-      name: dsh-local-share
+      name: dsh-local-share-opc

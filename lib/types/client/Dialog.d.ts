@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { SessionId } from '@deepseek-ai/dsh-session/types';
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots';
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client';
 import type { ShareRequest, ShareResult } from '../contract.ts';
 import { NS } from './locales.ts';
 /** Browser operation injected into the Session-scoped slot contribution. */

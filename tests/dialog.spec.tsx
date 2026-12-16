@@ -15,8 +15,8 @@ const browserActions = vi.hoisted(() => ({
   copyImage: vi.fn(),
 }))
 
-vi.mock('@deepseek-ai/dsh-client-ui-primitives', async importOriginal => ({
-  ...await importOriginal<typeof import('@deepseek-ai/dsh-client-ui-primitives')>(),
+vi.mock('@deepseek-ai/dsh-client-ui-primitives/client', async importOriginal => ({
+  ...await importOriginal<typeof import('@deepseek-ai/dsh-client-ui-primitives/client')>(),
   writeClipboard: browserActions.write,
 }))
 

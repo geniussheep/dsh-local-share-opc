@@ -11,7 +11,7 @@ import { en, NS, zh, type DshShareLocaleKey } from './locales.ts'
 import { DSH_SHARE_REMOTE } from './remote.ts'
 import { adoptStyles } from './styles.ts'
 
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
   interface LocaleNamespaceMap {
     'dsh-local-share': DshShareLocaleKey
   }

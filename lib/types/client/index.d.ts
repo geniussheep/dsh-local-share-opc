@@ -1,7 +1,7 @@
 /** Browser plugin that mounts the Remote and contributes the Share header action. */
 import type { Context as ClientContext } from '@deepseek-ai/cordis';
 import { type DshShareLocaleKey } from './locales.ts';
-declare module '@deepseek-ai/dsh-client-ui-slots' {
+declare module '@deepseek-ai/dsh-client-ui-slots/client' {
     interface LocaleNamespaceMap {
         'dsh-local-share': DshShareLocaleKey;
     }

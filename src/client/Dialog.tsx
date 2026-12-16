@@ -9,8 +9,8 @@ import {
   IconShareOutlineRegular,
   Modal,
   writeClipboard,
-} from '@deepseek-ai/dsh-client-ui-primitives'
-import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots'
+} from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { InjectFace, PropsLocale, PropsRuntime } from '@deepseek-ai/dsh-client-ui-slots/client'
 import type { ShareFormat, ShareRequest, ShareResult, ShareTurn, ShareWarning } from '../contract.ts'
 import { downloadBlob, downloadShare } from './download.ts'
 import { captureLongImage, copyLongImage, longImageFilename } from './long-image.ts'
@@ -54,11 +54,11 @@ export function DshShareHeaderAction({ sessionId, render, t }: DshShareProps): R
   const [copyState, setCopyState] = useState<CopyState>('idle')
   const [imageState, setImageState] = useState<ImageState>('idle')
   const nextGeneration = useRef(0)
-  const activeGeneration = useRef<number>()
-  const previewReadyFrame = useRef<number>()
+  const activeGeneration = useRef<number | undefined>(undefined)
+  const previewReadyFrame = useRef<number | undefined>(undefined)
   const dialogBodyAnchor = useRef<HTMLDivElement>(null)
   const previewFrame = useRef<HTMLIFrameElement>(null)
-  const imageCache = useRef<{ generation: number; blob: Blob }>()
+  const imageCache = useRef<{ generation: number; blob: Blob } | undefined>(undefined)
   const exportAuthorized = useRef(false)
   const resetScrollOnPreviewLoad = useRef(false)
   const selectionKey = selectedTurnSeqs === null ? 'all' : selectedTurnSeqs.join(',')
