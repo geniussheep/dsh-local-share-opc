@@ -1,6 +1,6 @@
 {
   "id": "dsh-local-share",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "main": "lib/index.js",
   "description": "Select and locally share one or more DSH conversation turns as Markdown, self-contained HTML, or a long PNG, with privacy-first redaction and no uploads.",
   "engines": {

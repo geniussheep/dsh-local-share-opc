@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url'
 mkdirSync('lib', { recursive: true })
 
 const dshExternal = ['@deepseek-ai/cordis', '@deepseek-ai/dsh-*']
+const { name: packageName } = JSON.parse(readFileSync('package.json', 'utf8'))
 
 /** Remove dependency-authored blank-line padding from committed bundles. */
 function normalizeGeneratedText(path) {
@@ -46,7 +47,7 @@ await build({
     'scheduler',
   ],
   banner: {
-    js: "window.__ModuleLoader__.load({ id: 'dsh-local-share', factory: (require) => { var module = { exports: {} }; var exports = module.exports;",
+    js: `window.__ModuleLoader__.load({ id: ${JSON.stringify(packageName)}, factory: (require) => { var module = { exports: {} }; var exports = module.exports;`,
   },
   footer: {
     js: 'return module.exports; } });',

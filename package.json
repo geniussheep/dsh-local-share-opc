@@ -1,7 +1,7 @@
 {
   "name": "dsh-local-share-opc",
   "description": "Select and locally share one or more DeepSeek Harness conversation turns as Markdown, self-contained HTML, or a long PNG, with privacy-first redaction and no uploads",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "license": "MIT",
   "type": "module",
   "main": "lib/index.js",
