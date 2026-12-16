@@ -5,8 +5,18 @@ import type {} from '@deepseek-ai/dsh-client-ui-session/client'
 import type {} from '@deepseek-ai/dsh-api-gateway/client'
 import type {} from '@deepseek-ai/dsh-client-locale/client'
 import type {} from '@deepseek-ai/dsh-client-ui-conversation/client'
+import type {} from '@deepseek-ai/dsh-client-ui-context-menu/client'
+import type {} from '@deepseek-ai/dsh-client-ui-layout/client'
+import { IconShareOutlineRegular } from '@deepseek-ai/dsh-client-ui-primitives/client'
+import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import type { ShareRequest, ShareResult } from '../contract.ts'
-import { DshShareHeaderAction, type DshShareInjected } from './Dialog.tsx'
+import {
+  DshShareHeaderAction,
+  DshShareOverlay,
+  type DshShareInjected,
+  type DshShareOverlayInjected,
+  type DshShareOverlayState,
+} from './Dialog.tsx'
 import { en, NS, zh, type DshShareLocaleKey } from './locales.ts'
 import { DSH_SHARE_REMOTE } from './remote.ts'
 import { adoptStyles } from './styles.ts'
@@ -18,7 +28,7 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
 }
 
 /** Required browser services. */
-export const inject = ['slots', 'remote', 'locale']
+export const inject = ['slots', 'remote', 'locale', 'contextMenus']
 
 interface DshShareNamespaceFace {
   render(request: ShareRequest, signal?: AbortSignal): Promise<
@@ -68,13 +78,66 @@ export function apply(ctx: ClientContext): void {
     return result.value
   }
 
+  let overlayState: DshShareOverlayState | null = null
+  let overlaySeq = 0
+  const listeners = new Set<() => void>()
+  const emitOverlay = (): void => {
+    for (const listener of listeners) listener()
+  }
+  const openOverlay = (sessionId: SessionId): void => {
+    overlaySeq += 1
+    overlayState = { sessionId, seq: overlaySeq }
+    emitOverlay()
+  }
+  const closeOverlay = (): void => {
+    if (overlayState === null) return
+    overlayState = null
+    emitOverlay()
+  }
+  const subscribeOverlay = (listener: () => void): (() => void) => {
+    listeners.add(listener)
+    return () => { listeners.delete(listener) }
+  }
+  const getOverlaySnapshot = (): DshShareOverlayState | null => overlayState
+
+  ctx.slots.inject('shell.overlay', () => ctx.slots.register({
+    name: 'shell.overlay',
+    id: 'dsh-local-share',
+    locale: NS,
+    inject: (): DshShareOverlayInjected => ({
+      render,
+      subscribe: subscribeOverlay,
+      getSnapshot: getOverlaySnapshot,
+      onClose: closeOverlay,
+    }),
+  }, DshShareOverlay))
+
+  ctx.slots.inject('contextMenu.icon', () => ctx.slots.register({
+    name: 'contextMenu.icon',
+    key: 'dsh-local-share.share',
+  }, IconShareOutlineRegular))
+
+  const t = ctx.locale.bind(NS)
+  ctx.effect(() => ctx.contextMenus.register({
+    id: 'dsh-local-share',
+    target: 'session',
+    order: 550,
+    observe: () => [ctx.locale],
+    resolve: ({ sessionId }) => [{
+      id: 'share',
+      label: t('action'),
+      icon: { key: 'dsh-local-share.share' },
+      run: () => { openOverlay(sessionId) },
+    }],
+  }), 'dsh-local-share: session menu')
+
   ctx.slots.inject('conversation.session.header.utilities', () => ctx.slots.register({
     name: 'conversation.session.header.utilities',
     id: 'dsh-local-share',
     order: 100,
     locale: NS,
-    inject: (): DshShareInjected => ({ render }),
+    inject: (): DshShareInjected => ({ render, onOpen: openOverlay }),
   }, DshShareHeaderAction))
 }
 
-export type { DshShareInjected, DshShareProps } from './Dialog.tsx'
+export type { DshShareInjected, DshShareOverlayInjected, DshShareOverlayState, DshShareProps } from './Dialog.tsx'

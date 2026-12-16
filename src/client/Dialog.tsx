@@ -1,5 +1,5 @@
 /** Session Header action and privacy-gated Share dialog. */
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
 import type { SessionId } from '@deepseek-ai/dsh-session/types'
 import {
@@ -19,12 +19,31 @@ import { NS } from './locales.ts'
 /** Browser operation injected into the Session-scoped slot contribution. */
 export interface DshShareInjected {
   render: (request: ShareRequest, signal?: AbortSignal) => Promise<ShareResult>
+  onOpen?: (sessionId: SessionId) => void
+}
+
+/** Shared target state for the root-level Share modal overlay. */
+export interface DshShareOverlayState {
+  sessionId: SessionId
+  seq: number
+}
+
+/** Browser operations injected into the root-level Share overlay contribution. */
+export interface DshShareOverlayInjected {
+  render: (request: ShareRequest, signal?: AbortSignal) => Promise<ShareResult>
+  subscribe: (listener: () => void) => () => void
+  getSnapshot: () => DshShareOverlayState | null
+  onClose: () => void
 }
 
 /** Complete props synthesized by the Session Header slot renderer. */
 export type DshShareProps = PropsRuntime<'conversation.session.header.utilities'>
   & PropsLocale<typeof NS>
   & InjectFace<DshShareInjected>
+
+/** Complete props synthesized by the root overlay slot renderer. */
+export type DshShareOverlayProps = PropsLocale<typeof NS>
+  & InjectFace<DshShareOverlayInjected>
 
 type CopyState = 'idle' | 'copied' | 'failed'
 type ShareOutputFormat = ShareFormat | 'png'
@@ -40,9 +59,16 @@ function warningKey(warning: ShareWarning): `warning.${ShareWarning}` {
   return `warning.${warning}`
 }
 
-/** Render one Session's Share action and controlled dialog. */
-export function DshShareHeaderAction({ sessionId, render, t }: DshShareProps): ReactNode {
-  const [open, setOpen] = useState(false)
+interface DshShareModalProps {
+  open: boolean
+  sessionId: SessionId
+  onClose: () => void
+  render: (request: ShareRequest, signal?: AbortSignal) => Promise<ShareResult>
+  t: DshShareProps['t']
+}
+
+/** Render the Share preview and export modal for a specific Session. */
+export function DshShareModal({ open, sessionId, onClose, render, t }: DshShareModalProps): ReactNode {
   const [format, setFormat] = useState<ShareOutputFormat>('markdown')
   const [includeTools, setIncludeTools] = useState(false)
   const [redact, setRedact] = useState(true)
@@ -73,6 +99,19 @@ export function DshShareHeaderAction({ sessionId, render, t }: DshShareProps): R
     const scrollContainer = dialogBodyAnchor.current?.closest<HTMLElement>('.dsh-local-share-content')
     if (scrollContainer !== undefined && scrollContainer !== null) scrollContainer.scrollTop = 0
   }, [open])
+
+  useEffect(() => {
+    if (!open) return
+    setFormat('markdown')
+    setIncludeTools(false)
+    setRedact(true)
+    setSelectedTurnSeqs(null)
+    setAcknowledged(false)
+    resetScrollOnPreviewLoad.current = true
+    setRendered(undefined)
+    setError(undefined)
+    setLoading(true)
+  }, [open, sessionId])
 
   useEffect(() => {
     if (!open) return
@@ -118,19 +157,7 @@ export function DshShareHeaderAction({ sessionId, render, t }: DshShareProps): R
     }
     setLoading(true)
   }
-  const show = (): void => {
-    invalidatePreview()
-    setFormat('markdown')
-    setIncludeTools(false)
-    setRedact(true)
-    setSelectedTurnSeqs(null)
-    setAcknowledged(false)
-    resetScrollOnPreviewLoad.current = true
-    setRendered(undefined)
-    setError(undefined)
-    setOpen(true)
-  }
-  const close = (): void => { invalidatePreview(); setOpen(false) }
+  const close = (): void => { invalidatePreview(); onClose() }
   const changeRedaction = (enabled: boolean): void => {
     setRedact(enabled)
     setAcknowledged(false)
@@ -218,12 +245,7 @@ export function DshShareHeaderAction({ sessionId, render, t }: DshShareProps): R
   }
 
   return (
-    <>
-      <button type="button" className="dsh-local-share-action" onClick={show}>
-        <span>{t('action')}</span>
-        <IconShareOutlineRegular size={12} />
-      </button>
-      <Modal
+    <Modal
         open={open}
         onClose={close}
         title={t('title')}
@@ -411,7 +433,42 @@ export function DshShareHeaderAction({ sessionId, render, t }: DshShareProps): R
           {imageState === 'failed' && <li>{t('imageError')}</li>}
         </ul>
       </Modal>
+  )
+}
+
+/** Render one Session's Share header button, opening the shared overlay when provided. */
+export function DshShareHeaderAction({ sessionId, render, onOpen, t }: DshShareProps): ReactNode {
+  const [open, setOpen] = useState(false)
+  const handleClick = (): void => {
+    if (onOpen !== undefined) onOpen(sessionId)
+    else setOpen(true)
+  }
+  return (
+    <>
+      <button type="button" className="dsh-local-share-action" onClick={handleClick}>
+        <span>{t('action')}</span>
+        <IconShareOutlineRegular size={12} />
+      </button>
+      {onOpen === undefined
+        ? <DshShareModal open={open} sessionId={sessionId} onClose={() => { setOpen(false) }} render={render} t={t} />
+        : null}
     </>
+  )
+}
+
+/** Root-level Share overlay mounted in `shell.overlay` for header and sidebar menu actions. */
+export function DshShareOverlay({ render, subscribe, getSnapshot, onClose, t }: DshShareOverlayProps): ReactNode {
+  const target = useSyncExternalStore(subscribe, getSnapshot)
+  if (target === null) return null
+  return (
+    <DshShareModal
+      key={target.seq}
+      open
+      sessionId={target.sessionId}
+      onClose={onClose}
+      render={render}
+      t={t}
+    />
   )
 }
 

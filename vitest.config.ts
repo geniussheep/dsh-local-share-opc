@@ -43,6 +43,8 @@ export default defineConfig({
       '@deepseek-ai/dsh-client-locale/client': dsh('packages/client/locale/src/client/index.ts'),
       '@deepseek-ai/dsh-client-ui-primitives/client': dsh('packages/client/ui-primitives/src/client/index.ts'),
       '@deepseek-ai/dsh-client-ui-slots/client': dsh('packages/client/ui-slots/src/client/index.ts'),
+      '@deepseek-ai/dsh-client-ui-context-menu/client': dsh('packages/client/ui-context-menu/src/client/index.ts'),
+      '@deepseek-ai/dsh-client-ui-layout/client': dsh('packages/client/ui-layout/src/client/index.ts'),
     },
   },
   test: {

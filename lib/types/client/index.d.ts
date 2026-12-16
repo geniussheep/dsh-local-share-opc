@@ -10,4 +10,4 @@ declare module '@deepseek-ai/dsh-client-ui-slots/client' {
 export declare const inject: string[];
 /** Compose dictionaries, Remote binding, styles, and Session Header entry. */
 export declare function apply(ctx: ClientContext): void;
-export type { DshShareInjected, DshShareProps } from './Dialog.tsx';
+export type { DshShareInjected, DshShareOverlayInjected, DshShareOverlayState, DshShareProps } from './Dialog.tsx';

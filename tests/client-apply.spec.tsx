@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
+import { act, cleanup, render as renderReact, screen, waitFor } from '@testing-library/react'
 import { Context, Service } from '@deepseek-ai/cordis'
 import { LocaleRuntime } from '@deepseek-ai/dsh-client-locale/client'
 import { SlotRegistry } from '@deepseek-ai/dsh-client-ui-renderer/client'
+import type { MenuContribution } from '@deepseek-ai/dsh-client-ui-context-menu/client'
 import type { TypertRemoteContribution } from '@deepseek-ai/dsh-typert-protocol'
 import { describe, expect, it, vi } from 'vitest'
-import { DshShareHeaderAction } from '../src/client/Dialog.tsx'
+import { DshShareHeaderAction, DshShareOverlay, type DshShareOverlayInjected } from '../src/client/Dialog.tsx'
 import { apply, inject } from '../src/client/index.ts'
 import type { DshShareInjected } from '../src/client/Dialog.tsx'
 import { fixtureResult } from './fixtures.ts'
@@ -32,29 +34,48 @@ class FixtureRemote extends Service {
 async function bench() {
   const ctx = new Context()
   const remote = new FixtureRemote(ctx)
+  const menus: MenuContribution<'session'>[] = []
   await ctx.plugin(SlotRegistry)
   const declare = ctx.slots.register({
     name: 'root',
     children: {
       'conversation.session.header.utilities': { kind: 'list', scope: 'session' },
+      'shell.overlay': { kind: 'list', scope: 'root' },
+      'contextMenu.icon': { kind: 'keyed', scope: 'root' },
     },
   } as never, (() => null) as never)
-  ctx.provide('locale', new LocaleRuntime(ctx))
+  const locale = new LocaleRuntime(ctx)
+  locale.setLocale('en')
+  ctx.provide('locale', locale)
+  ctx.provide('contextMenus', {
+    register: (contribution: MenuContribution<'session'>) => {
+      menus.push(contribution)
+      return () => {
+        const index = menus.indexOf(contribution)
+        if (index >= 0) menus.splice(index, 1)
+      }
+    },
+  } as never)
   const fiber = ctx.plugin({ inject: [...inject], apply })
   await fiber
-  return { ctx, remote, fiber, declare }
+  return { ctx, remote, menus, fiber, declare }
 }
 
 describe('DSH Local Share browser composition', () => {
   it('mounts the Remote and contributes one disposable localized Header action', async () => {
     const b = await bench()
     try {
-      expect(inject).toEqual(['slots', 'remote', 'locale'])
+      expect(inject).toEqual(['slots', 'remote', 'locale', 'contextMenus'])
       expect(b.remote.mounts).toHaveLength(1)
       const entry = b.ctx.slots.entries('conversation.session.header.utilities')[0]
       expect(entry?.component).toBe(DshShareHeaderAction)
       expect(entry?.options).toMatchObject({ id: 'dsh-local-share', order: 100 })
       expect(entry?.locale).toBe('dsh-local-share')
+      const overlayEntry = b.ctx.slots.entries('shell.overlay')[0]
+      expect(overlayEntry?.component).toBe(DshShareOverlay)
+      expect(b.ctx.slots.entries('contextMenu.icon')[0]?.options).toMatchObject({ key: 'dsh-local-share.share' })
+      expect(b.menus).toHaveLength(1)
+      expect(b.menus[0]).toMatchObject({ id: 'dsh-local-share', target: 'session', order: 550 })
       const styles = document.querySelector('style[data-dsh-local-share="true"]')
       expect(styles).not.toBeNull()
       expect(styles?.textContent).toContain('.dsh-local-share-preview-overlay-visible{transition:none}')
@@ -67,11 +88,28 @@ describe('DSH Local Share browser composition', () => {
       expect(b.remote.calls).toEqual([{
         sessionId: 's1', format: 'markdown', includeTools: false, redact: true, selectedTurnSeqs: null,
       }])
+
+      const overlayInjected = (overlayEntry?.inject as unknown as () => DshShareOverlayInjected)()
+      const t = b.ctx.locale.bind('dsh-local-share')
+      const { unmount } = renderReact(<DshShareOverlay {...overlayInjected} t={t} />)
+      expect(screen.queryByRole('dialog')).toBeNull()
+      const actions = await b.menus[0]!.resolve({ sessionId: 's-sidebar' as never, displayTitle: 'Sidebar' }, new AbortController().signal)
+      expect(actions).toMatchObject([{ id: 'share', label: 'Share', icon: { key: 'dsh-local-share.share' } }])
+      act(() => { void actions[0]!.run?.() })
+      await waitFor(() => { expect(screen.getByRole('dialog')).toBeTruthy() })
+      expect(b.remote.calls.at(-1)).toMatchObject({ sessionId: 's-sidebar' })
+      act(() => { overlayInjected.onClose() })
+      expect(screen.queryByRole('dialog')).toBeNull()
+      unmount()
+      cleanup()
     } finally {
       await b.fiber.dispose()
       b.declare()
     }
     expect(b.ctx.slots.entries('conversation.session.header.utilities')).toHaveLength(0)
+    expect(b.ctx.slots.entries('shell.overlay')).toHaveLength(0)
+    expect(b.ctx.slots.entries('contextMenu.icon')).toHaveLength(0)
+    expect(b.menus).toHaveLength(0)
     expect(document.querySelector('style[data-dsh-local-share="true"]')).toBeNull()
     expect(b.ctx.reflect.get('remote.dshLocalShare')).toBeUndefined()
   })

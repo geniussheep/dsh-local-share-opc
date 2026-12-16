@@ -31,6 +31,8 @@ const packages = new Map([
   ['@deepseek-ai/dsh-client-ui-conversation', 'packages/client/ui-conversation'],
   ['@deepseek-ai/dsh-client-ui-primitives', 'packages/client/ui-primitives'],
   ['@deepseek-ai/dsh-client-ui-slots', 'packages/client/ui-slots'],
+  ['@deepseek-ai/dsh-client-ui-context-menu', 'packages/client/ui-context-menu'],
+  ['@deepseek-ai/dsh-client-ui-layout', 'packages/client/ui-layout'],
   ['@deepseek-ai/dsh-session', 'packages/core/session'],
   ['@deepseek-ai/dsh-session-query', 'packages/session-query/session-query'],
   ['@deepseek-ai/dsh-session-title', 'packages/session/session-title'],

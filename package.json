@@ -1,7 +1,7 @@
 {
   "name": "dsh-local-share-opc",
   "description": "Select and locally share one or more DeepSeek Harness conversation turns as Markdown, self-contained HTML, or a long PNG, with privacy-first redaction and no uploads",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "license": "MIT",
   "type": "module",
   "main": "lib/index.js",
@@ -29,7 +29,9 @@
         "@deepseek-ai/dsh-client-ui-conversation",
         "@deepseek-ai/dsh-client-ui-primitives",
         "@deepseek-ai/dsh-client-ui-renderer",
-        "@deepseek-ai/dsh-api-gateway"
+        "@deepseek-ai/dsh-api-gateway",
+        "@deepseek-ai/dsh-client-ui-context-menu",
+        "@deepseek-ai/dsh-client-ui-layout"
       ]
     }
   },
@@ -77,7 +79,9 @@
     "react": "^18.2.0",
     "@deepseek-ai/dsh-client-ui-renderer": "*",
     "@deepseek-ai/dsh-client-ui-session": "*",
-    "@deepseek-ai/dsh-api-gateway": "*"
+    "@deepseek-ai/dsh-api-gateway": "*",
+    "@deepseek-ai/dsh-client-ui-context-menu": "*",
+    "@deepseek-ai/dsh-client-ui-layout": "*"
   },
   "peerDependenciesMeta": {
     "@deepseek-ai/cordis": {
@@ -123,6 +127,12 @@
       "optional": true
     },
     "@deepseek-ai/dsh-api-gateway": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-client-ui-context-menu": {
+      "optional": true
+    },
+    "@deepseek-ai/dsh-client-ui-layout": {
       "optional": true
     }
   },
